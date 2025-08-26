@@ -1,0 +1,201 @@
+// 1. Image: fade-in, placeholder, fallback
+// 2. Content: title, description, meta
+// 3. Bottom row: Like | Dislike | Comment | Share | More
+// 4. Full-screen ready
+
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Dimensions,
+  Animated as RNAnimated,
+  ActivityIndicator,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import type { NewsItem } from '../types/news';
+import { formatPublishedAt } from '../utils/formatDate';
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const IMAGE_HEIGHT = SCREEN_HEIGHT * 0.35;
+
+interface NewsCardProps {
+  article: NewsItem;
+  onPress?: () => void;
+  fullScreen?: boolean;
+  fallbackImage?: { uri: string };
+}
+
+export const NewsCard: React.FC<NewsCardProps> = ({
+  article,
+  onPress = () => {},
+  fullScreen = false,
+  fallbackImage = {
+    uri: 'https://drive.google.com/uc?export=view&id=1tljh9_UgH0e6y0ZmJYfdiUJN0WYJXy3T',
+  },
+}) => {
+  const imageOpacity = useRef(new RNAnimated.Value(0)).current;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    imageOpacity.setValue(0);
+    setLoading(true);
+    setError(false);
+  }, [article.image, imageOpacity]);
+
+  const onLoad = () => {
+    setLoading(false);
+    RNAnimated.timing(imageOpacity, {
+      toValue: 1,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const imageSource =
+    article.image && !error ? { uri: article.image } : fallbackImage;
+
+  return (
+    <TouchableOpacity
+      style={[styles.card, fullScreen && { height: SCREEN_HEIGHT }]}
+      activeOpacity={0.9}
+      onPress={onPress}
+    >
+      {/* Image */}
+      <View style={styles.imageWrapper}>
+        {loading && (
+          <View style={styles.placeholder}>
+            <ActivityIndicator size="large" color="#888" />
+          </View>
+        )}
+        <RNAnimated.Image
+          source={imageSource}
+          style={[styles.image, { opacity: imageOpacity }]}
+          resizeMode="cover"
+          onLoad={onLoad}
+          onError={() => {
+            setLoading(false);
+            setError(true);
+          }}
+        />
+      </View>
+
+      {/* Content */}
+      <View style={styles.content}>
+        <Text style={styles.title} numberOfLines={2}>
+          {article.title}
+        </Text>
+        {article.content && (
+          <Text
+            style={styles.description}
+            numberOfLines={8}
+            ellipsizeMode="tail"
+          >
+            {article.content}
+          </Text>
+        )}
+        <Text style={styles.meta}>
+          {article.author ? `${article.author} | ` : ''}
+          {article.source} • {formatPublishedAt(article.publishedAt)}
+        </Text>
+      </View>
+      <View style={styles.border}></View>
+      {/* Bottom Action Row */}
+      <View style={styles.actionRow}>
+        <TouchableOpacity style={styles.actionButton}>
+          <Icon name="thumbs-up" size={20} color="#555" />
+          <Text style={styles.actionText}>Like</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionButton}>
+          <Icon name="thumbs-down" size={20} color="#555" />
+          <Text style={styles.actionText}>Dislike</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionButton}>
+          <Icon name="message-circle" size={20} color="#555" />
+          <Text style={styles.actionText}>Comment</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionButton}>
+          <Icon name="share-2" size={20} color="#555" />
+          <Text style={styles.actionText}>Share</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.actionButton}>
+          <Icon name="more-vertical" size={20} color="#555" />
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 12,
+    flexDirection: 'column',
+    flex: 1,
+  },
+  imageWrapper: {
+    height: IMAGE_HEIGHT,
+    backgroundColor: '#eee',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholder: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#ddd',
+  },
+  content: {
+    flex: 0.4,
+    padding: 12,
+    justifyContent: 'flex-start',
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 6,
+    paddingTop: 12,
+  },
+  description: {
+    fontSize: 16,
+    color: '#333',
+    lineHeight: 22,
+    justifyContent: 'space-between',
+    paddingTop: 6,
+  },
+  meta: {
+    fontSize: 12,
+    color: 'gray',
+    marginTop: 12,
+  },
+  actionRow: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  actionText: {
+    marginLeft: 4,
+    fontSize: 12,
+    color: '#555',
+  },
+  border: {
+    borderTopWidth: 0.5,
+    borderTopColor: '#ccc',
+    paddingVertical: 8,
+    justifyContent: 'space-around',
+    marginTop:100,
+  },
+});
